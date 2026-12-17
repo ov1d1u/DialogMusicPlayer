@@ -467,7 +467,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void applyNavigationBarInsets() {
-        // Draw behind the navigation bar and pad the content so nothing ends up underneath it
+        // Draw behind the navigation bar and keep the content clear of it
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
         // Dark navigation bar icons on the light background, light icons on the dark one
@@ -478,11 +478,9 @@ public class MainActivity extends AppCompatActivity {
                 .setAppearanceLightNavigationBars(!isNightMode);
 
         View parent = findViewById(R.id.parentRelativeLayout);
-        View bottomSheet = findViewById(R.id.childConstraintLayout);
-
         int parentLeft = parent.getPaddingLeft();
         int parentRight = parent.getPaddingRight();
-        int sheetBottom = bottomSheet.getPaddingBottom();
+        int parentBottom = parent.getPaddingBottom();
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 parent,
@@ -496,13 +494,7 @@ public class MainActivity extends AppCompatActivity {
                             parentLeft + insets.left,
                             v.getPaddingTop(),
                             parentRight + insets.right,
-                            v.getPaddingBottom());
-
-                    bottomSheet.setPadding(
-                            bottomSheet.getPaddingLeft(),
-                            bottomSheet.getPaddingTop(),
-                            bottomSheet.getPaddingRight(),
-                            sheetBottom + insets.bottom);
+                            parentBottom + insets.bottom);
 
                     return windowInsets;
                 });
