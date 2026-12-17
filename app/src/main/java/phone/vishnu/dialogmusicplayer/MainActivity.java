@@ -28,6 +28,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
@@ -45,9 +46,15 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.lifecycle.ViewModelProvider;
 import com.google.android.material.slider.Slider;
 
@@ -163,6 +170,16 @@ public class MainActivity extends AppCompatActivity {
 
         initViews();
 
+        getOnBackPressedDispatcher()
+                .addCallback(
+                        this,
+                        new OnBackPressedCallback(true) {
+                            @Override
+                            public void handleOnBackPressed() {
+                                stopPlaybackAndFinish();
+                            }
+                        });
+
         viewModel = new ViewModelProvider(this).get(MainViewModel.class);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
@@ -266,6 +283,12 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public void finish() {
         super.finishAndRemoveTask();
+    }
+
+    private void stopPlaybackAndFinish() {
+        MediaControllerCompat controller = MediaControllerCompat.getMediaController(this);
+        if (controller != null) controller.getTransportControls().stop();
+        finish();
     }
 
     private void initTasks(Intent intent) {
@@ -438,8 +461,51 @@ public class MainActivity extends AppCompatActivity {
         albumArtIV = findViewById(R.id.albumArtIV);
         playbackSpeedTV = findViewById(R.id.playbackSpeedButton);
         initColors();
+        applyNavigationBarInsets();
         setTextViewScrollingBehaviour();
         setListeners();
+    }
+
+    private void applyNavigationBarInsets() {
+        // Draw behind the navigation bar and pad the content so nothing ends up underneath it
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+
+        // Dark navigation bar icons on the light background, light icons on the dark one
+        boolean isNightMode =
+                (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                        == Configuration.UI_MODE_NIGHT_YES;
+        new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView())
+                .setAppearanceLightNavigationBars(!isNightMode);
+
+        View parent = findViewById(R.id.parentRelativeLayout);
+        View bottomSheet = findViewById(R.id.childConstraintLayout);
+
+        int parentLeft = parent.getPaddingLeft();
+        int parentRight = parent.getPaddingRight();
+        int sheetBottom = bottomSheet.getPaddingBottom();
+
+        ViewCompat.setOnApplyWindowInsetsListener(
+                parent,
+                (v, windowInsets) -> {
+                    Insets insets =
+                            windowInsets.getInsets(
+                                    WindowInsetsCompat.Type.navigationBars()
+                                            | WindowInsetsCompat.Type.displayCutout());
+
+                    v.setPadding(
+                            parentLeft + insets.left,
+                            v.getPaddingTop(),
+                            parentRight + insets.right,
+                            v.getPaddingBottom());
+
+                    bottomSheet.setPadding(
+                            bottomSheet.getPaddingLeft(),
+                            bottomSheet.getPaddingTop(),
+                            bottomSheet.getPaddingRight(),
+                            sheetBottom + insets.bottom);
+
+                    return windowInsets;
+                });
     }
 
     private void initColors() {
@@ -560,7 +626,7 @@ public class MainActivity extends AppCompatActivity {
                                                     || event.getX()
                                                             > albumArtIV.getX()
                                                                     + albumArtIV.getWidth()))) {
-                                moveTaskToBack(false);
+                                stopPlaybackAndFinish();
                                 return true;
                             }
 
@@ -570,11 +636,6 @@ public class MainActivity extends AppCompatActivity {
 
     private void initScreen() {
         this.setFinishOnTouchOutside(false);
-
-        getWindow()
-                .getDecorView()
-                .setSystemUiVisibility(
-                        View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
 
         getWindow()
                 .setLayout(
