@@ -1,0 +1,4 @@
+- Playback stops when the player is dismissed or the back button is pressed
+- Navigation bar stays visible, with the player laid out above it
+
+Full Changelog: https://github.com/ov1d1u/DialogMusicPlayer/compare/v2.1.4...v2.1.5

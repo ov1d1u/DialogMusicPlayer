@@ -11,8 +11,8 @@ android {
         applicationId "phone.vishnu.dialogmusicplayer"
         minSdk 21
         targetSdk 35
-        versionCode 13
-        versionName "v2.1.4"
+        versionCode 14
+        versionName "v2.1.5"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
